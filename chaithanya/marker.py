@@ -49,7 +49,8 @@ parameters.minCornerDistanceRate = 0.05
 detector = cv2.aruco.ArucoDetector(aruco_dict, parameters)
 
 # --- CAMERA ---
-cap = get_camera()
+cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+print("Using Iriun Webcam (Camera Index 1)")
 
 # Try 4K else fallback to HD
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 3840)
