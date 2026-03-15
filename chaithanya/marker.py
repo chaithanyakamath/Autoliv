@@ -36,10 +36,11 @@ parameters.minMarkerPerimeterRate = 0.03
 parameters.maxMarkerPerimeterRate = 4.0
 parameters.polygonalApproxAccuracyRate = 0.03
 parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
-
+    
 detector = cv2.aruco.ArucoDetector(aruco_dict, parameters)
 
-cap = get_camera()
+cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+print("Using Iriun Webcam (Camera Index 1)")
 cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
 last_save_time = time.time()
