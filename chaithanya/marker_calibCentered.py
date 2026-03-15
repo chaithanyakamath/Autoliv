@@ -158,7 +158,7 @@ def draw_angle_hud(frame, roll, pitch, yaw):
 def get_camera():
     print("Scanning for camera...")
     for i in [1, 2, 0, 3]:
-        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
         if cap.isOpened():
             ret, frame = cap.read()
             if ret and frame is not None:

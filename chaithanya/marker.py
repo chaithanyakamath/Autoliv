@@ -4,8 +4,8 @@ import time
 import os
 
 # --- CONFIGURATION ---
-OUTPUT_WIDTH = 1280
-OUTPUT_HEIGHT = 720
+OUTPUT_WIDTH = 1920
+OUTPUT_HEIGHT = 1080
 SAVE_INTERVAL = 5
 SAVE_FOLDER = "OCTOPUS_SLED_DATA"
 
@@ -53,7 +53,7 @@ cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 print("Using Iriun Webcam (Camera Index 1)")
 
 # Try 4K else fallback to HD
-cap.set(cv2.CAP_PROP_FRAME_WIDTH, 3840)
+# cap.set(cv2.CAP_PROP_FRAME_WIDTH, 3840)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 2160)
 
 if cap.get(cv2.CAP_PROP_FRAME_WIDTH) < 2000:
@@ -118,7 +118,7 @@ while True:
         for c in corners:
             cv2.cornerSubPix(gray, c, (3,3), (-1,-1), criteria)
 
-    if ids is not None and len(ids) >= 4:
+    if ids is not None and len(ids) >= 3:
 
         ids_flat = ids.flatten()
         marker_corners = {}
@@ -127,33 +127,52 @@ while True:
             marker_id = ids_flat[i]
             marker_corners[marker_id] = corners[i][0]
 
-        if all(k in marker_corners for k in [0,1,2,3]):
+        required = {0,1,2,3}
+        detected = set(marker_corners.keys())
 
-            top_left = marker_corners[2][0]
-            top_right = marker_corners[3][1]
-            bottom_right = marker_corners[0][2]
-            bottom_left = marker_corners[1][3]
+        if len(detected & required) >= 3:
 
-            pts_src = np.array([
-                top_left,
-                top_right,
-                bottom_right,
-                bottom_left
-            ], dtype="float32")
+            # --- get corners if present ---
+            A = marker_corners[2][0] if 2 in marker_corners else None  # top-left
+            B = marker_corners[3][1] if 3 in marker_corners else None  # top-right
+            C = marker_corners[0][2] if 0 in marker_corners else None  # bottom-right
+            D = marker_corners[1][3] if 1 in marker_corners else None  # bottom-left
 
-            # --- stabilize corners ---
-            if prev_pts is None:
+            # --- reconstruct missing corner ---
+            if A is None and B is not None and C is not None and D is not None:
+                A = B + D - C
+
+            if B is None and A is not None and C is not None and D is not None:
+                B = A + C - D
+
+            if C is None and A is not None and B is not None and D is not None:
+                C = B + D - A
+
+            if D is None and A is not None and B is not None and C is not None:
+                D = A + C - B
+
+            if A is not None and B is not None and C is not None and D is not None:
+
+                pts_src = np.array([
+                    A,
+                    B,
+                    C,
+                    D
+                ], dtype="float32")
+
+                # --- stabilize corners ---
+                if prev_pts is None:
+                    prev_pts = pts_src
+
+                pts_src = alpha * prev_pts + (1 - alpha) * pts_src
                 prev_pts = pts_src
 
-            pts_src = alpha * prev_pts + (1 - alpha) * pts_src
-            prev_pts = pts_src
-
-            pts_dst = np.array([
-                [0,0],
-                [OUTPUT_WIDTH,0],
-                [OUTPUT_WIDTH,OUTPUT_HEIGHT],
-                [0,OUTPUT_HEIGHT]
-            ], dtype="float32")
+                pts_dst = np.array([
+                    [0,0],
+                    [OUTPUT_WIDTH,0],
+                    [OUTPUT_WIDTH,OUTPUT_HEIGHT],
+                    [0,OUTPUT_HEIGHT]
+                ], dtype="float32")
 
             # --- perspective warp ---
             matrix = cv2.getPerspectiveTransform(pts_src, pts_dst)
